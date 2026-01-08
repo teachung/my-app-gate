@@ -1,0 +1,570 @@
+<!DOCTYPE html><html lang="zh-TW"><head><meta name="x-poe-datastore-behavior" content="local_only"><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>My App Gate</title>
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🚀&lt;/text&gt;&lt;/svg&gt;">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&amp;display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+            --bg-card: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --shadow-color: rgba(100, 116, 139, 0.15);
+        }
+
+        .dark {
+            --bg-primary: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+            --bg-card: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --shadow-color: rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            min-height: 100vh;
+            padding: 24px 16px;
+            padding-bottom: 40px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+            padding: 10px 0;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            background: rgba(34, 197, 94, 0.15);
+            color: #16a34a;
+        }
+
+        .dark .status-badge {
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .refresh-btn {
+            background: var(--bg-card);
+            border: none;
+            color: var(--text-secondary);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px var(--shadow-color);
+        }
+
+        .refresh-btn:hover {
+            transform: scale(1.1);
+            color: var(--text-primary);
+        }
+
+        .refresh-btn:active {
+            transform: scale(0.95);
+        }
+
+        .refresh-btn.loading {
+            animation: spin 1s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .apps-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        @media (max-width: 380px) {
+            .apps-grid {
+                gap: 12px;
+            }
+        }
+
+        .app-card {
+            position: relative;
+            border-radius: 24px;
+            padding: 22px 18px;
+            min-height: 140px;
+            cursor: pointer;
+            overflow: hidden;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            text-decoration: none;
+            animation: cardIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            opacity: 0;
+            transform: translateY(30px) scale(0.9);
+        }
+
+        .app-card:hover {
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 20px 40px var(--shadow-color);
+        }
+
+        .app-card:active {
+            transform: translateY(-4px) scale(1.01);
+        }
+
+        @keyframes cardIn {
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .app-card::before {
+            content: '';
+            position: absolute;
+            bottom: -20%;
+            left: -10%;
+            width: 120%;
+            height: 80%;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .app-card::after {
+            content: '';
+            position: absolute;
+            bottom: -40%;
+            right: -20%;
+            width: 100%;
+            height: 80%;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .app-card .icon-container {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            width: 65px;
+            height: 65px;
+            opacity: 0.95;
+            z-index: 1;
+        }
+
+        .app-card .icon-container svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.15));
+        }
+
+        .sparkle {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 8px;
+            z-index: 2;
+            animation: twinkle 3s ease-in-out infinite;
+        }
+
+        .sparkle:nth-child(1) { top: 18%; left: 12%; animation-delay: 0s; }
+        .sparkle:nth-child(2) { top: 35%; right: 20%; animation-delay: 0.7s; font-size: 6px; }
+        .sparkle:nth-child(3) { top: 55%; left: 20%; animation-delay: 1.4s; font-size: 10px; }
+        .sparkle:nth-child(4) { bottom: 25%; left: 35%; animation-delay: 2.1s; font-size: 7px; }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.4); }
+        }
+
+        .app-card h3 {
+            font-size: 20px;
+            font-weight: 800;
+            color: white;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+            z-index: 3;
+            position: relative;
+            line-height: 1.3;
+            max-width: 70%;
+        }
+
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 80px 20px;
+            color: var(--text-secondary);
+        }
+
+        .loading-spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--bg-card);
+            border-top-color: #8b5cf6;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        .error-container {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .error-icon {
+            font-size: 56px;
+            margin-bottom: 16px;
+        }
+
+        .retry-btn {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+            border: none;
+            color: white;
+            padding: 12px 28px;
+            border-radius: 30px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 20px;
+            font-family: inherit;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .retry-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(139, 92, 246, 0.4);
+        }
+
+        .last-update {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 11px;
+            margin-top: 24px;
+            font-weight: 600;
+        }
+
+        .gradient-0 { background: linear-gradient(135deg, #a855f7 0%, #7c3aed 50%, #6366f1 100%); }
+        .gradient-1 { background: linear-gradient(135deg, #2dd4bf 0%, #14b8a6 50%, #0d9488 100%); }
+        .gradient-2 { background: linear-gradient(135deg, #6366f1 0%, #4f46e5 50%, #4338ca 100%); }
+        .gradient-3 { background: linear-gradient(135deg, #fb923c 0%, #f97316 50%, #ea580c 100%); }
+        .gradient-4 { background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 50%, #0284c7 100%); }
+        .gradient-5 { background: linear-gradient(135deg, #fb7185 0%, #f43f5e 50%, #e11d48 100%); }
+        .gradient-6 { background: linear-gradient(135deg, #22d3ee 0%, #06b6d4 50%, #0891b2 100%); }
+        .gradient-7 { background: linear-gradient(135deg, #f472b6 0%, #ec4899 50%, #db2777 100%); }
+        .gradient-8 { background: linear-gradient(135deg, #a3e635 0%, #84cc16 50%, #65a30d 100%); }
+        .gradient-9 { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🚀 My App Gate</h1>
+            <p>所有應用程式的入口</p>
+            <div class="status-bar">
+                <span class="status-badge" id="statusBadge">
+                    <span class="status-dot"></span>
+                    <span id="statusText">連線中...</span>
+                </span>
+                <button class="refresh-btn" id="refreshBtn" onclick="loadApps()" title="重新整理">
+                    🔄
+                </button>
+            </div>
+        </header>
+
+        <div id="appsContainer">
+            <div class="loading-container">
+                <div class="loading-spinner"></div>
+                <p>正在載入應用程式...</p>
+            </div>
+        </div>
+
+        <div id="lastUpdate" class="last-update"></div>
+    </div>
+
+    <script>
+        // Dark mode detection
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+            document.documentElement.classList.toggle('dark', event.matches);
+        });
+
+        // API URL
+        const API_URL = 'https://script.google.com/macros/s/AKfycby5mKA1fxGB2f2WB0Z2giWF9G3dWW5iewM7_EJmQU4KzqmMGE-vbjkXRBUa-pLVEy4/exec';
+
+        // ============================================
+        // 圖標庫 - 所有預設圖標
+        // ============================================
+        const icons = {
+            // 📷 相片/相機
+            photo: `<svg viewBox="0 0 80 80" fill="none"><rect x="8" y="12" width="64" height="48" rx="10" fill="white" fill-opacity="0.95"/><rect x="8" y="12" width="64" height="16" rx="10" fill="white"/><circle cx="22" cy="20" r="3" fill="currentColor" opacity="0.5"/><circle cx="58" cy="20" r="3" fill="currentColor" opacity="0.5"/><circle cx="28" cy="38" r="10" fill="currentColor" opacity="0.4"/><path d="M14 52 L32 38 L48 48 L58 36 L72 48" stroke="currentColor" stroke-width="3" opacity="0.5" stroke-linecap="round"/></svg>`,
+
+            // 📅 日曆
+            calendar: `<svg viewBox="0 0 80 80" fill="none"><rect x="10" y="16" width="60" height="52" rx="8" fill="white" fill-opacity="0.95"/><rect x="10" y="16" width="60" height="18" rx="8" fill="white"/><rect x="22" y="10" width="4" height="14" rx="2" fill="white"/><rect x="54" y="10" width="4" height="14" rx="2" fill="white"/><rect x="18" y="42" width="12" height="10" rx="3" fill="currentColor" opacity="0.4"/><rect x="34" y="42" width="12" height="10" rx="3" fill="currentColor" opacity="0.3"/><rect x="50" y="42" width="12" height="10" rx="3" fill="currentColor" opacity="0.3"/><rect x="18" y="56" width="12" height="8" rx="3" fill="currentColor" opacity="0.25"/><rect x="34" y="56" width="12" height="8" rx="3" fill="currentColor" opacity="0.25"/></svg>`,
+
+            // 🥗 營養/食物
+            nutrition: `<svg viewBox="0 0 80 80" fill="none"><ellipse cx="40" cy="48" rx="28" ry="22" fill="white" fill-opacity="0.95"/><path d="M32 18 Q40 8, 48 18" stroke="white" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M40 18 L40 30" stroke="white" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="42" r="7" fill="currentColor" opacity="0.5"/><circle cx="50" cy="45" r="6" fill="currentColor" opacity="0.4"/><circle cx="40" cy="54" r="5" fill="currentColor" opacity="0.5"/><circle cx="35" cy="52" r="3" fill="currentColor" opacity="0.6"/></svg>`,
+
+            // 🏠 家居/房子
+            home: `<svg viewBox="0 0 80 80" fill="none"><path d="M40 8 L8 36 L16 36 L16 68 L64 68 L64 36 L72 36 Z" fill="white" fill-opacity="0.95"/><rect x="32" y="44" width="16" height="24" rx="3" fill="currentColor" opacity="0.4"/><circle cx="44" cy="56" r="2" fill="currentColor" opacity="0.6"/><rect x="22" y="24" width="14" height="12" rx="3" fill="currentColor" opacity="0.35"/><rect x="44" y="24" width="14" height="12" rx="3" fill="currentColor" opacity="0.35"/></svg>`,
+
+            // 📄 收據/單據
+            receipt: `<svg viewBox="0 0 80 80" fill="none"><path d="M18 6 L18 74 L24 68 L30 74 L36 68 L42 74 L48 68 L54 74 L60 68 L66 74 L66 6 L60 12 L54 6 L48 12 L42 6 L36 12 L30 6 L24 12 Z" fill="white" fill-opacity="0.95"/><rect x="26" y="22" width="28" height="5" rx="2.5" fill="currentColor" opacity="0.5"/><rect x="26" y="32" width="22" height="4" rx="2" fill="currentColor" opacity="0.35"/><rect x="26" y="40" width="28" height="4" rx="2" fill="currentColor" opacity="0.35"/><rect x="26" y="48" width="18" height="4" rx="2" fill="currentColor" opacity="0.35"/><circle cx="56" cy="24" r="6" fill="currentColor" opacity="0.3"/><path d="M53 24 L55 26 L59 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.6"/></svg>`,
+
+            // 🎵 音樂
+            music: `<svg viewBox="0 0 80 80" fill="none"><circle cx="24" cy="58" r="12" fill="white" fill-opacity="0.95"/><circle cx="56" cy="52" r="12" fill="white" fill-opacity="0.95"/><rect x="32" y="12" width="6" height="46" rx="3" fill="white"/><rect x="64" y="12" width="6" height="40" rx="3" fill="white"/><path d="M35 12 L67 6 L67 18 L35 24 Z" fill="white"/><circle cx="24" cy="58" r="5" fill="currentColor" opacity="0.4"/><circle cx="56" cy="52" r="5" fill="currentColor" opacity="0.4"/></svg>`,
+
+            // 🎬 影片/視頻
+            video: `<svg viewBox="0 0 80 80" fill="none"><rect x="8" y="16" width="64" height="48" rx="10" fill="white" fill-opacity="0.95"/><circle cx="40" cy="40" r="16" fill="currentColor" opacity="0.2"/><path d="M34 30 L34 50 L52 40 Z" fill="white"/><rect x="12" y="20" width="8" height="6" rx="2" fill="currentColor" opacity="0.3"/><rect x="60" y="20" width="8" height="6" rx="2" fill="currentColor" opacity="0.3"/><rect x="12" y="54" width="8" height="6" rx="2" fill="currentColor" opacity="0.3"/><rect x="60" y="54" width="8" height="6" rx="2" fill="currentColor" opacity="0.3"/></svg>`,
+
+            // 🗺️ 地圖/位置
+            map: `<svg viewBox="0 0 80 80" fill="none"><path d="M40 10 C25 10, 15 22, 15 35 C15 55, 40 70, 40 70 C40 70, 65 55, 65 35 C65 22, 55 10, 40 10Z" fill="white" fill-opacity="0.95"/><circle cx="40" cy="33" r="12" fill="currentColor" opacity="0.4"/><circle cx="40" cy="33" r="6" fill="white"/></svg>`,
+
+            // ⚙️ 設定
+            settings: `<svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="28" fill="white" fill-opacity="0.95"/><circle cx="40" cy="40" r="12" fill="currentColor" opacity="0.4"/><rect x="38" y="6" width="4" height="14" rx="2" fill="white"/><rect x="38" y="60" width="4" height="14" rx="2" fill="white"/><rect x="6" y="38" width="14" height="4" rx="2" fill="white"/><rect x="60" y="38" width="14" height="4" rx="2" fill="white"/><rect x="14" y="14" width="4" height="12" rx="2" fill="white" transform="rotate(45 16 20)"/><rect x="56" y="56" width="4" height="12" rx="2" fill="white" transform="rotate(45 58 62)"/><rect x="56" y="14" width="4" height="12" rx="2" fill="white" transform="rotate(-45 58 20)"/><rect x="14" y="56" width="4" height="12" rx="2" fill="white" transform="rotate(-45 16 62)"/></svg>`,
+
+            // 🎮 遊戲
+            game: `<svg viewBox="0 0 80 80" fill="none"><rect x="8" y="20" width="64" height="40" rx="20" fill="white" fill-opacity="0.95"/><circle cx="28" cy="40" r="10" fill="currentColor" opacity="0.2"/><rect x="26" y="34" width="4" height="12" rx="2" fill="currentColor" opacity="0.5"/><rect x="22" y="38" width="12" height="4" rx="2" fill="currentColor" opacity="0.5"/><circle cx="48" cy="36" r="4" fill="currentColor" opacity="0.4"/><circle cx="56" cy="44" r="4" fill="currentColor" opacity="0.4"/></svg>`,
+
+            // 🛒 購物
+            shop: `<svg viewBox="0 0 80 80" fill="none"><path d="M16 20 L24 20 L32 52 L60 52 L68 28 L28 28" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="36" cy="62" r="6" fill="white"/><circle cx="56" cy="62" r="6" fill="white"/><circle cx="36" cy="62" r="3" fill="currentColor" opacity="0.4"/><circle cx="56" cy="62" r="3" fill="currentColor" opacity="0.4"/><rect x="34" y="34" width="20" height="12" rx="3" fill="currentColor" opacity="0.3"/></svg>`,
+
+            // 📝 筆記
+            note: `<svg viewBox="0 0 80 80" fill="none"><rect x="14" y="8" width="52" height="64" rx="6" fill="white" fill-opacity="0.95"/><rect x="22" y="20" width="32" height="4" rx="2" fill="currentColor" opacity="0.4"/><rect x="22" y="30" width="36" height="4" rx="2" fill="currentColor" opacity="0.3"/><rect x="22" y="40" width="28" height="4" rx="2" fill="currentColor" opacity="0.3"/><rect x="22" y="50" width="36" height="4" rx="2" fill="currentColor" opacity="0.3"/><rect x="22" y="60" width="20" height="4" rx="2" fill="currentColor" opacity="0.3"/></svg>`,
+
+            // 📊 圖表/數據
+            chart: `<svg viewBox="0 0 80 80" fill="none"><rect x="10" y="12" width="60" height="56" rx="8" fill="white" fill-opacity="0.95"/><rect x="18" y="48" width="10" height="14" rx="3" fill="currentColor" opacity="0.5"/><rect x="32" y="36" width="10" height="26" rx="3" fill="currentColor" opacity="0.4"/><rect x="46" y="28" width="10" height="34" rx="3" fill="currentColor" opacity="0.5"/><rect x="60" y="40" width="6" height="22" rx="3" fill="currentColor" opacity="0.35"/><path d="M18 24 L32 32 L46 20 L60 28" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.4"/></svg>`,
+
+            // ⏰ 時間/時鐘
+            clock: `<svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="32" fill="white" fill-opacity="0.95"/><circle cx="40" cy="40" r="4" fill="currentColor" opacity="0.5"/><rect x="38" y="18" width="4" height="22" rx="2" fill="currentColor" opacity="0.5"/><rect x="40" y="38" width="16" height="4" rx="2" fill="currentColor" opacity="0.4"/><circle cx="40" cy="12" r="2" fill="currentColor" opacity="0.3"/><circle cx="40" cy="68" r="2" fill="currentColor" opacity="0.3"/><circle cx="12" cy="40" r="2" fill="currentColor" opacity="0.3"/><circle cx="68" cy="40" r="2" fill="currentColor" opacity="0.3"/></svg>`,
+
+            // 💪 健身/運動
+            fitness: `<svg viewBox="0 0 80 80" fill="none"><rect x="6" y="32" width="14" height="16" rx="4" fill="white" fill-opacity="0.95"/><rect x="60" y="32" width="14" height="16" rx="4" fill="white" fill-opacity="0.95"/><rect x="16" y="28" width="10" height="24" rx="3" fill="white"/><rect x="54" y="28" width="10" height="24" rx="3" fill="white"/><rect x="24" y="36" width="32" height="8" rx="4" fill="white"/><circle cx="10" cy="40" r="4" fill="currentColor" opacity="0.3"/><circle cx="70" cy="40" r="4" fill="currentColor" opacity="0.3"/></svg>`,
+
+            // ☀️ 天氣
+            weather: `<svg viewBox="0 0 80 80" fill="none"><circle cx="36" cy="32" r="16" fill="white" fill-opacity="0.95"/><ellipse cx="44" cy="52" rx="24" ry="14" fill="white" fill-opacity="0.9"/><circle cx="28" cy="52" r="10" fill="white" fill-opacity="0.9"/><path d="M36 10 L36 6" stroke="white" stroke-width="4" stroke-linecap="round"/><path d="M52 16 L56 12" stroke="white" stroke-width="4" stroke-linecap="round"/><path d="M58 32 L62 32" stroke="white" stroke-width="4" stroke-linecap="round"/><path d="M20 16 L16 12" stroke="white" stroke-width="4" stroke-linecap="round"/><path d="M14 32 L10 32" stroke="white" stroke-width="4" stroke-linecap="round"/></svg>`,
+
+            // 📚 書籍/閱讀
+            book: `<svg viewBox="0 0 80 80" fill="none"><path d="M40 16 L40 68" stroke="white" stroke-width="4"/><path d="M40 16 C40 16, 28 12, 12 16 L12 64 C28 60, 40 64, 40 64" fill="white" fill-opacity="0.95"/><path d="M40 16 C40 16, 52 12, 68 16 L68 64 C52 60, 40 64, 40 64" fill="white" fill-opacity="0.9"/><rect x="18" y="26" width="16" height="3" rx="1.5" fill="currentColor" opacity="0.3"/><rect x="18" y="34" width="14" height="3" rx="1.5" fill="currentColor" opacity="0.3"/><rect x="46" y="26" width="16" height="3" rx="1.5" fill="currentColor" opacity="0.3"/><rect x="46" y="34" width="14" height="3" rx="1.5" fill="currentColor" opacity="0.3"/></svg>`,
+
+            // 💬 聊天/通訊
+            chat: `<svg viewBox="0 0 80 80" fill="none"><path d="M12 16 L68 16 L68 52 L44 52 L32 64 L32 52 L12 52 Z" rx="8" fill="white" fill-opacity="0.95"/><circle cx="28" cy="34" r="4" fill="currentColor" opacity="0.4"/><circle cx="40" cy="34" r="4" fill="currentColor" opacity="0.4"/><circle cx="52" cy="34" r="4" fill="currentColor" opacity="0.4"/></svg>`,
+
+            // ✉️ 郵件
+            mail: `<svg viewBox="0 0 80 80" fill="none"><rect x="8" y="18" width="64" height="44" rx="8" fill="white" fill-opacity="0.95"/><path d="M8 26 L40 46 L72 26" stroke="currentColor" stroke-width="3" opacity="0.4" stroke-linecap="round"/><path d="M8 58 L28 42" stroke="currentColor" stroke-width="3" opacity="0.3" stroke-linecap="round"/><path d="M72 58 L52 42" stroke="currentColor" stroke-width="3" opacity="0.3" stroke-linecap="round"/></svg>`,
+
+            // 💻 程式碼
+            code: `<svg viewBox="0 0 80 80" fill="none"><rect x="8" y="12" width="64" height="56" rx="8" fill="white" fill-opacity="0.95"/><path d="M28 32 L18 42 L28 52" stroke="currentColor" stroke-width="4" opacity="0.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 32 L62 42 L52 52" stroke="currentColor" stroke-width="4" opacity="0.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 28 L36 56" stroke="currentColor" stroke-width="4" opacity="0.4" stroke-linecap="round"/></svg>`,
+
+            // 🔍 搜尋
+            search: `<svg viewBox="0 0 80 80" fill="none"><circle cx="34" cy="34" r="20" fill="white" fill-opacity="0.95"/><path d="M48 48 L66 66" stroke="white" stroke-width="8" stroke-linecap="round"/><circle cx="34" cy="34" r="10" fill="currentColor" opacity="0.2"/></svg>`,
+
+            // 👤 用戶/個人
+            user: `<svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="28" r="16" fill="white" fill-opacity="0.95"/><ellipse cx="40" cy="68" rx="28" ry="18" fill="white" fill-opacity="0.95"/><circle cx="40" cy="28" r="8" fill="currentColor" opacity="0.3"/></svg>`,
+
+            // 🔒 安全/鎖
+            lock: `<svg viewBox="0 0 80 80" fill="none"><rect x="18" y="34" width="44" height="36" rx="8" fill="white" fill-opacity="0.95"/><path d="M26 34 L26 26 C26 16, 54 16, 54 26 L54 34" stroke="white" stroke-width="6" fill="none"/><circle cx="40" cy="50" r="6" fill="currentColor" opacity="0.4"/><rect x="38" y="52" width="4" height="10" rx="2" fill="currentColor" opacity="0.4"/></svg>`,
+
+            // 💰 金融/錢
+            money: `<svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="30" fill="white" fill-opacity="0.95"/><path d="M40 18 L40 62" stroke="currentColor" stroke-width="4" opacity="0.3" stroke-linecap="round"/><path d="M30 28 C30 28, 50 24, 50 32 C50 40, 30 38, 30 46 C30 54, 50 50, 50 50" stroke="currentColor" stroke-width="4" opacity="0.4" stroke-linecap="round" fill="none"/></svg>`,
+
+            // 🎯 目標/任務
+            target: `<svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="30" fill="white" fill-opacity="0.95"/><circle cx="40" cy="40" r="20" fill="currentColor" opacity="0.15"/><circle cx="40" cy="40" r="10" fill="currentColor" opacity="0.25"/><circle cx="40" cy="40" r="4" fill="currentColor" opacity="0.5"/></svg>`,
+
+            // ⭐ 收藏/星星
+            star: `<svg viewBox="0 0 80 80" fill="none"><path d="M40 10 L48 32 L72 32 L52 48 L60 70 L40 56 L20 70 L28 48 L8 32 L32 32 Z" fill="white" fill-opacity="0.95"/><path d="M40 22 L44 34 L58 34 L48 42 L52 54 L40 46 L28 54 L32 42 L22 34 L36 34 Z" fill="currentColor" opacity="0.3"/></svg>`,
+
+            // 📦 包裹/存儲
+            box: `<svg viewBox="0 0 80 80" fill="none"><path d="M40 8 L72 24 L72 56 L40 72 L8 56 L8 24 Z" fill="white" fill-opacity="0.95"/><path d="M40 8 L40 72" stroke="currentColor" stroke-width="2" opacity="0.3"/><path d="M8 24 L40 40 L72 24" stroke="currentColor" stroke-width="2" opacity="0.3"/><path d="M40 40 L40 72" stroke="currentColor" stroke-width="2" opacity="0.3"/><rect x="32" y="28" width="16" height="8" rx="2" fill="currentColor" opacity="0.3"/></svg>`,
+
+            // ⊞ 預設（四格）
+            default: `<svg viewBox="0 0 80 80" fill="none"><rect x="12" y="12" width="56" height="56" rx="14" fill="white" fill-opacity="0.95"/><rect x="20" y="20" width="16" height="16" rx="5" fill="currentColor" opacity="0.4"/><rect x="44" y="20" width="16" height="16" rx="5" fill="currentColor" opacity="0.3"/><rect x="20" y="44" width="16" height="16" rx="5" fill="currentColor" opacity="0.3"/><rect x="44" y="44" width="16" height="16" rx="5" fill="currentColor" opacity="0.4"/></svg>`
+        };
+
+        // ============================================
+        // 關鍵字匹配表 - 根據名稱選擇圖標
+        // ============================================
+        const keywordMap = [
+            { keywords: ['photo', '相片', '照片', '圖片', 'image', 'gallery', '相簿'], icon: 'photo' },
+            { keywords: ['calendar', '日曆', '行事曆', '月曆', 'schedule'], icon: 'calendar' },
+            { keywords: ['營養', '精靈', 'nutrition', 'food', 'diet', '食物', '飲食', '健康'], icon: 'nutrition' },
+            { keywords: ['家居', '物品', '定位', 'home', 'house', '房屋', '住家'], icon: 'home' },
+            { keywords: ['單據', '識別', 'receipt', 'invoice', '發票', '掃描', 'scan', '收據'], icon: 'receipt' },
+            { keywords: ['music', '音樂', '歌曲', 'song', 'audio', '音頻'], icon: 'music' },
+            { keywords: ['video', '影片', '視頻', 'movie', '電影', 'film'], icon: 'video' },
+            { keywords: ['map', '地圖', '位置', 'location', '導航', 'gps', 'navigation'], icon: 'map' },
+            { keywords: ['setting', '設定', '設置', 'config', '配置', 'preference'], icon: 'settings' },
+            { keywords: ['game', '遊戲', '游戏', 'play', '玩'], icon: 'game' },
+            { keywords: ['shop', '購物', '商店', 'store', 'buy', '買', 'cart', '購買'], icon: 'shop' },
+            { keywords: ['note', '筆記', '記事', 'memo', '備忘', 'notebook'], icon: 'note' },
+            { keywords: ['chart', '圖表', '數據', 'data', 'analytics', '分析', 'report', '報表'], icon: 'chart' },
+            { keywords: ['clock', '時鐘', '時間', 'time', 'timer', '計時'], icon: 'clock' },
+            { keywords: ['fitness', '健身', '運動', 'sport', 'exercise', 'workout', 'gym'], icon: 'fitness' },
+            { keywords: ['weather', '天氣', '氣象', 'forecast'], icon: 'weather' },
+            { keywords: ['book', '書', '閱讀', 'read', 'library', '圖書'], icon: 'book' },
+            { keywords: ['chat', '聊天', '通訊', 'message', '訊息', '對話', 'talk'], icon: 'chat' },
+            { keywords: ['mail', '郵件', '信箱', 'email', '電郵'], icon: 'mail' },
+            { keywords: ['code', '程式', '代碼', 'develop', '開發', 'programming'], icon: 'code' },
+            { keywords: ['search', '搜尋', '搜索', 'find', '查找'], icon: 'search' },
+            { keywords: ['user', '用戶', '個人', 'profile', '帳戶', 'account'], icon: 'user' },
+            { keywords: ['lock', '安全', '密碼', 'password', 'security', '鎖'], icon: 'lock' },
+            { keywords: ['money', '金融', '財務', 'finance', 'bank', '銀行', '付款', 'payment'], icon: 'money' },
+            { keywords: ['target', '目標', '任務', 'task', 'todo', '待辦'], icon: 'target' },
+            { keywords: ['star', '收藏', '最愛', 'favorite', 'bookmark'], icon: 'star' },
+            { keywords: ['box', '包裹', '存儲', 'storage', 'package', '倉庫'], icon: 'box' }
+        ];
+
+        // 根據名稱獲取圖標
+        function getIconForApp(name) {
+            const n = name.toLowerCase();
+            for (const item of keywordMap) {
+                if (item.keywords.some(kw => n.includes(kw))) {
+                    return icons[item.icon];
+                }
+            }
+            return icons.default;
+        }
+
+        // Create sparkles
+        function createSparkles() {
+            return `<span class="sparkle">✦</span><span class="sparkle">✦</span><span class="sparkle">✦</span><span class="sparkle">✦</span>`;
+        }
+
+        // Create app card
+        function createAppCard(app, index) {
+            const card = document.createElement('a');
+            card.className = `app-card gradient-${index % 10}`;
+            card.href = app.url;
+            card.target = '_blank';
+            card.rel = 'noopener noreferrer';
+            card.style.animationDelay = `${index * 0.1}s`;
+            card.innerHTML = `${createSparkles()}<h3>${app.name}</h3><div class="icon-container">${getIconForApp(app.name)}</div>`;
+            return card;
+        }
+
+        // Update status
+        function updateStatus(connected, text) {
+            const badge = document.getElementById('statusBadge');
+            const statusText = document.getElementById('statusText');
+            const isDark = document.documentElement.classList.contains('dark');
+
+            if (connected) {
+                badge.style.background = isDark ? 'rgba(34, 197, 94, 0.2)' : 'rgba(34, 197, 94, 0.15)';
+                badge.style.color = isDark ? '#4ade80' : '#16a34a';
+            } else {
+                badge.style.background = isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.15)';
+                badge.style.color = isDark ? '#f87171' : '#dc2626';
+            }
+            statusText.textContent = text;
+        }
+
+        // Load apps
+        async function loadApps() {
+            const container = document.getElementById('appsContainer');
+            const refreshBtn = document.getElementById('refreshBtn');
+            const lastUpdateDiv = document.getElementById('lastUpdate');
+
+            refreshBtn.classList.add('loading');
+            updateStatus(false, '載入中...');
+
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error('網路連線失敗');
+
+                const data = await response.json();
+                if (!data.success || !data.apps || data.apps.length === 0) {
+                    throw new Error('沒有找到應用程式');
+                }
+
+                container.innerHTML = '<div class="apps-grid"></div>';
+                const grid = container.querySelector('.apps-grid');
+                data.apps.forEach((app, index) => grid.appendChild(createAppCard(app, index)));
+
+                updateStatus(true, '已連線');
+                lastUpdateDiv.textContent = `最後更新：${new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}`;
+
+            } catch (error) {
+                console.error('Error:', error);
+                container.innerHTML = `<div class="error-container"><div class="error-icon">😵</div><p style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:8px">載入失敗</p><p style="font-size:14px">${error.message}</p><button class="retry-btn" onclick="loadApps()">重新嘗試</button></div>`;
+                updateStatus(false, '連線失敗');
+                lastUpdateDiv.textContent = '';
+            } finally {
+                refreshBtn.classList.remove('loading');
+            }
+        }
+
+        // Auto refresh every 5 minutes
+        setInterval(loadApps, 5 * 60 * 1000);
+
+        // Initial load
+        loadApps();
+    </script>
+
+
+
+</body></html>
